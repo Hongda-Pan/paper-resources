@@ -4,7 +4,7 @@ This repository is organized by article. Each entry in the study index will link
 
 ## Study index
 
-No study materials have been released yet.
+- [Treatment-stage inversion of proliferative lymphoid niches in gastrointestinal cancers](gi-icb/) — [Python source archive](gi-icb/GI-ICB-source.zip), [verification script](gi-icb/verify.py) and [reproduction guide](gi-icb/README.md).
 
 ## Reproducing an analysis
 
