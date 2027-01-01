@@ -10,7 +10,11 @@ Extract `GI-ICB-source.zip` and change into `GI-ICB`. Using Python 3.10+ (tested
 python verify.py /path/to/Supplementary_Tables.xlsx
 ```
 
-The script uses only the Python standard library and verifies the specimen and patient counts in Supplementary Table 2, representative cross-compartment associations in Supplementary Table 7, post-treatment *POSTN* ligand–receptor correlations in Supplementary Table 15, co-treatment flags in Supplementary Table 11, and the top three stage-by-response interactions across 144 solid-tissue cell states in Supplementary Table 22. Run without the Python `-O` optimization flag.
+The script uses only the Python standard library and verifies the specimen and patient counts in Supplementary Table 2, representative cross-compartment associations in Supplementary Table 7, post-treatment *POSTN* ligand–receptor correlations in Supplementary Table 15, co-treatment flags in Supplementary Table 11, and the top three stage-by-response interactions across 144 solid-tissue cell states in Supplementary Table 22. It also checks the responder counts for both definitions in Supplementary Table 21 and compares selected clonal expansion medians across Supplementary Tables 8 and 9. These checks use supplied tables and do not refit the statistical models. Run without the Python `-O` optimization flag.
+
+## Responder classification in Supplementary Table 21
+
+The treatment-response comparisons that exclude coded pCR or TRG 0 retain Mandard grade 1 cases in the first analysis. The stricter analysis also excludes Mandard grade 1 cases. Counts for these subgroups are computed for each feature after the minimum sample size criteria have been applied. This release also aligns the analysis paths with the directory layout below.
 
 ## Data access
 

@@ -52,6 +52,51 @@ def build(book):
     ranks = sorted((r["receptor"],r["sender_compartment"],round(float(r["post_cross_lineage_rho_adj"]),4)) for r in s15 if r["ligand"]=="POSTN")
     assert ranks==[("ITGAV","Fibroblast",0.445),("ITGAV","Mural",0.5519),("ITGB5","Fibroblast",-0.1289),("ITGB5","Fibroblast",0.0931)]
     print("S15   Post POSTN vs ITGAV and ITGB5", ranks)
+    # Both definitions exclude cases coded as pCR or TRG 0. Only the second also
+    # excludes Mandard grade 1. The total eligible count is feature specific.
+    s21 = sheet(book, "Table_S21")
+    def integer(row, name):
+        x = float(row[name])
+        assert x >= 0 and x.is_integer(), (name, x)
+        return int(x)
+    def one21(scope, feature):
+        row, = [v for v in s21 if v["analysis_scope"] == scope
+                and v["record_type"] == "Weighted_Non_pCR_Summary_PerArm_ge2"
+                and v["feature"] == feature]
+        return row
+    def counts(row):
+        return tuple(integer(row, a) for a in ("n_NR","n_R_total","n_R_pCR_or_TRG0",
+                                                "n_R_Mandard_TRG1","n_R_non_pCR"))
+    first = "Exclude_pCR_TRG0_AllPost"
+    second = "Exclude_AllCompleteRegression_pCR_TRG0_Mandard1_AllPost"
+    for scope in (first, second):
+        rows = [v for v in s21 if v["analysis_scope"] == scope]
+        assert len(rows) == 20
+        for v in rows:
+            n, total, coded, mandard, rest = counts(v)
+            assert coded == 0 and mandard + rest == total
+            expected = 0 if scope == second else (5 if v["feature"] == "Plasmablast_Cycling_MKI67" else 8)
+            assert mandard == expected, ("Table_S21", scope, v["feature"], mandard, expected)
+    for feature, p1, p2 in [("CD4_Tph_Cycling_CD40LG",.02010309,.07508107),
+                             ("CD4_Treg_Cycling_FOXP3",.02733049,.09357636)]:
+        for scope, ns, p in [(first,(19,33,0,8,25),p1), (second,(19,25,0,0,25),p2)]:
+            row = one21(scope, feature)
+            assert counts(row) == ns and math.isclose(float(row["p_value"]),p,abs_tol=1e-7)
+    print("S21   Responder subgroups across 40 rows and two treatment-response contrasts")
+    s8 = sheet(book,"Table_S8")
+    s9 = sheet(book,"Table_S9")
+    from statistics import median
+    for feature in ("CD4_Tph_Cycling_CD40LG","CD4_Treg_Cycling_FOXP3",
+                    "CD8_Teff_HLADR_GZMH","CD8_Tem_CCL4_FOS"):
+        pooled = "All_Tumor_Visits_PooledPerPt"
+        result, = [r for r in s8 if r["timepoint_scope"]==pooled and
+                   r["subtype_or_pair"]==feature and r["target_compartment"]=="Blood_and_Normal"]
+        points = [r for r in s9 if r["timepoint_scope"]==pooled and
+                  r["level2"]==feature and float(r["n_tcr_cells"])>=10]
+        assert len(points)==len({r["patient_uid"] for r in points})==integer(result,"n_patients")
+        assert abs(median(float(r["pct_cells_expanded_ge2_in_tumor"]) for r in points)
+                   -float(result["med_expanded_in_tumor"]))<=.0051
+    print("S8/9  Pooled intratumoral clonal expansion medians for four T-cell subsets")
     s22 = sheet(book,"Table_S22")
     strata = defaultdict(list)
     for r in s22:
