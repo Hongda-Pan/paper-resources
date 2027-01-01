@@ -30,9 +30,12 @@ def sheet(book, name):
 
 def build(book):
     reg = sheet(book,"Table_S2")
-    patients = [r for r in reg if r["link_status"] in ("candidate","review","hold")]
+    status_col = "inclusion_status" if "inclusion_status" in reg[0] else "link_status"
+    valid_map = {"primary": "primary", "sensitivity": "review", "excluded": "hold",
+                 "candidate": "primary", "review": "review", "hold": "hold"}
+    patients = [r for r in reg if r[status_col] in valid_map]
     assert len(reg)==511 and len(patients)==504
-    selected = [r for r in patients if r["link_status"]=="candidate"]
+    selected = [r for r in patients if valid_map[r[status_col]]=="primary"]
     assert len(selected)==399 and len({r["patient_uid"] for r in selected})==153
     assert sum(int(float(r["n_l2_total"])) for r in selected)==1873184
     print("S2    511 libraries, 504 registered, 399 included, 153 patients, 1,873,184 cells")
@@ -64,8 +67,9 @@ def build(book):
     else: raise ValueError("Check the interaction family and its top three rows")
     config = {v:defaultdict(dict) for v in ("hold","review")}
     for r in patients:
-        if r["link_status"] in config:
-            config[r["link_status"]][r["cohort"]][r["patient_id"]]=r["identity_note"]
+        mapped = valid_map[r[status_col]]
+        if mapped in config:
+            config[mapped][r["cohort"]][r["patient_id"]]=r["identity_note"]
     for field in ("primary_site","study_stage"):
         by_label=defaultdict(set)
         for r in patients:
@@ -86,7 +90,7 @@ if __name__=="__main__":
     if not __debug__: raise RuntimeError("Run without -O so that the checks are active")
     with zipfile.ZipFile(options.workbook) as book: config=build(book)
     if options.prepare:
-        file=Path(__file__).resolve().parent/"paper4"/"local_decisions.json"
+        file=Path(__file__).resolve().parent/"src"/"local_decisions.json"
         file.parent.mkdir(exist_ok=True)
         with file.open("x",encoding="utf-8") as out: json.dump(config,out,indent=2,sort_keys=True)
         print("Prepared local inputs. Keep this file private.")

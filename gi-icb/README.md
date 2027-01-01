@@ -1,52 +1,50 @@
 # Treatment-stage inversion of proliferative lymphoid niches in gastrointestinal cancers
 
-This source release accompanies the study by Hongda Pan, Jun Lu, Fenglin Liu and Youdong Liu. It contains the Python analyses, figure scripts and a small check of reported results. The MIT license applies to the code. The original data providers retain control over access to their data.
+This source release accompanies the study by Hongda Pan, Jun Lu, Fenglin Liu, and Youdong Liu. It contains the Python analysis pipeline, figure generation scripts, and a standalone verification script for representative results. Code is released under the MIT license; original data providers retain control over access to their datasets.
 
 ## Verify representative results with the supplementary tables
 
-Extract GI-ICB-source.zip and change into GI-ICB. Use Python 3.12 and the workbook supplied with the article. The check uses only the standard library and reads the workbook locally.
+Extract `GI-ICB-source.zip` and change into `GI-ICB`. Using Python 3.10+ (tested with Python 3.12) and the supplementary Excel workbook supplied with the article (`Supplementary_Tables.xlsx`), run:
 
 ```sh
-python verify.py /path/to/Paper4_Supplementary_Tables_S1_to_S24.xlsx
+python verify.py /path/to/Supplementary_Tables.xlsx
 ```
 
-This checks the specimen and patient counts in S2, two specified associations in S7, all four post-treatment POSTN comparisons in S15 and the leading three stage-by-response interactions among 144 states in S22. It reads S11 to check exposure coding. It verifies the reported tables without refitting statistical models. Run without the Python optimization flag.
+The script uses only the Python standard library and verifies the specimen and patient counts in Supplementary Table 2, representative cross-compartment associations in Supplementary Table 7, post-treatment *POSTN* ligand–receptor correlations in Supplementary Table 15, co-treatment flags in Supplementary Table 11, and the top three stage-by-response interactions across 144 solid-tissue cell states in Supplementary Table 22. Run without the Python `-O` optimization flag.
 
 ## Data access
 
-Obtain source data and metadata from the original providers under the applicable terms. Application and approval are required wherever access is controlled. No subject tables, expression matrices, specimen-level outputs, clinical crosswalks, manuscript files or images are distributed here.
+Obtain raw and processed datasets from their original repositories under applicable data-access terms. No individual-level raw sequencing files, expression matrices, or restricted clinical crosswalks are redistributed in this repository.
 
-- Single-cell studies include GEO GSE314906, GSE315928, GSE189926, GSE236581 and GSE205506, OMIX005710 at CNCB, PRJEB40416 at ENA and PRJNA932556 at NCBI. GSE315929 is a companion dataset used in identity checks. Do not match the companion blood and tissue records by screening number.
-- Spatial analyses use GEO GSE270678, GSE251950, GSE283052 and GSE280315 and CELLxGENE collection 68cba939-4e72-4405-80ef-512a05044fba. The GeoMx study is GSE334591. The external bulk cohorts are PRJEB25780 and GSE165252.
-- The main analysis uses one observation per eligible patient or spatial donor for each comparison. Visits and repeated tissue sections are handled within individuals. A threshold on malignant annotations cannot establish pathological response.
+- **Single-cell RNA-seq and paired V(D)J**: NCBI GEO (`GSE314906`, `GSE315928`, `GSE189926`, `GSE236581`, `GSE205506`), CNCB-NGDC OMIX (`OMIX005710`), ENA (`PRJEB40416`), and NCBI BioProject (`PRJNA932556`). Companion bulk blood TCR dataset `GSE315929` should not be linked to `GSE315928` tissue biopsies by identically numbered screening identifiers (see Supplementary Note 1).
+- **Spatial transcriptomics and longitudinal GeoMx**: NCBI GEO (`GSE270678`, `GSE251950`, `GSE283052`, `GSE280315`/`GSE280318`, `GSE334591`) and CZ CELLxGENE (`68cba939-4e72-4405-80ef-512a05044fba`).
+- **Clinical trial bulk RNA-seq**: ENA (`PRJEB25780`) and NCBI GEO (`GSE165252`).
 
-## Rebuild analyses in a dedicated working copy
+## Rebuilding the full analysis pipeline locally
 
 ```sh
 conda env create -f environment.yml
 conda activate gi-icb
-python verify.py /path/to/Paper4_Supplementary_Tables_S1_to_S24.xlsx --prepare
+python verify.py /path/to/Supplementary_Tables.xlsx --prepare
 ```
 
-The last command creates a private local decision file beneath paper4 using the inclusion decisions, site and stage fields and co-treatment flags in S2 and S11. Keep that file and all outputs off public version control. Run once in a fresh copy. Input preparation and analysis scripts write to the working copy, so keep original data separate. The environment file records reference package versions. GPU support depends on a compatible PyTorch build and drivers. The reference plots use Arial.
+Running `verify.py --prepare` generates a local configuration file (`src/local_decisions.json`) from Supplementary Tables 2 and 11 for the specimen registration step (`02.data_std/script/08_build_register.py`). Keep local outputs and downloaded datasets outside public version control.
 
-The full analysis requires the original cohorts plus curated input metadata, QC objects and reviewed annotations. Supplementary tables do not replace the raw source files or the frozen single-cell embeddings. Manual annotations and harmonized access-controlled inputs must be prepared locally. A new stochastic model fit may change coordinates. The archive is a source release, not a one-command download of the study datasets.
-
-1. Keep the extracted paper4 directory beside a working omics directory. Place the locally prepared scRNA matrices and study metadata in omics/scRNA, with sample_design_clean.tsv and gene_coverage.tsv.gz in its _meta directory. Maintain omics/registry.tsv and the source-specific raw, meta and processed folders expected by the standardization scripts. Store spatial and bulk inputs under omics/spatial, omics/raw_archive and omics/bulk/ici. The P2CRC scale file GSM8594568_P2CRC_scalefactors_json.json.gz belongs under omics/raw_archive/GSE280315. Check the source constants in each loader before running.
-2. Start with 02.data_std/script for harmonization, then 03.qc/script for filtering and doublet checks. Use the tissue-specific scripts in 04.level1, then the corresponding lineage directories and shared scripts in 05.level2. Review cluster labels before freezing each block. Assemble the atlas with 05.level2/scripts/assemble_pan_atlas_level2.py. Finish identity checks and registration with steps 05 through 08 of 02.data_std/script. These analyses require source identity and annotation files as well as expression data.
-3. Run 06.s1_discovery/script steps 01 through 05 in numeric order. These create the patient and visit matrices, controls and sensitivity analyses. In 07.s2_production/script run steps 01 through 04, then 07. The omitted numbers were internal manuscript checks. Steps 01–04 cover clinical comparisons, TCR sharing, expression and spatial analyses. Step 07 covers interaction testing, strict non-pCR exclusions, sensitivity analyses and TCR depth calibration. Each stage writes into its own output directory.
-4. From the extracted GI-ICB directory run each entry point below after preparing its inputs. This builds proofs under paper4/09.figures/work. Review the layouts and checks before using the PNGs. Main and supplementary panels use the same theme and a resolution of 300 dpi.
+1. Place the extracted `src` directory alongside a local `omics` data directory structured as expected by the data standardization loaders (`omics/scRNA`, `omics/spatial`, `omics/raw_archive`, and `omics/bulk/ici`, with `GSM8594568_P2CRC_scalefactors_json.json.gz` under `omics/raw_archive/GSE280315`).
+2. Run `02.data_std/script` for cohort standardization, `03.qc/script` for quality filtering and doublet removal, `04.level1` for major compartment integration, and `05.level2` (followed by `05.level2/scripts/assemble_pan_atlas_level2.py` and steps `05`–`08` of `02.data_std/script`) for fine-grained cell-state integration and specimen identity verification.
+3. Run steps `01`–`05` in `06.s1_discovery/script` to assemble patient-visit feature matrices and sampling benchmarks, followed by steps `01`–`04` and `07` in `07.s2_production/script` for cross-cohort response modeling, paired scTCR dynamics, lineage-specific pathway/ligand–receptor analyses, spatial co-localization, longitudinal stage-by-response LMM screens, and non-pCR sensitivity analyses.
+4. Generate the main and supplementary figures (300 dpi PNG proofs using Arial) from the `GI-ICB` root directory:
 
 ```sh
-python paper4/09.figures/script/Fig1.py --extract
-python paper4/09.figures/script/Fig2.py --extract
-python paper4/09.figures/script/Fig3.py --extract
-python paper4/09.figures/script/Fig4.py --extract
-python paper4/09.figures/script/Fig5.py --extract
-python paper4/09.figures/script/Fig6.py --extract
-python paper4/09.figures/script/FigS1.py --extract
-python paper4/09.figures/script/FigS2.py --extract
-python paper4/09.figures/script/FigS3.py --extract
+python src/09.figures/script/Fig1.py --extract
+python src/09.figures/script/Fig2.py --extract
+python src/09.figures/script/Fig3.py --extract
+python src/09.figures/script/Fig4.py --extract
+python src/09.figures/script/Fig5.py --extract
+python src/09.figures/script/Fig6.py --extract
+python src/09.figures/script/FigS1.py --extract
+python src/09.figures/script/FigS2.py --extract
+python src/09.figures/script/FigS3.py --extract
 ```
 
-SHA256SUMS.txt lists the individual source checksums. The archive contains no original study data.
+`SHA256SUMS.txt` records individual source file checksums, and `ARCHIVE.sha256` records the checksum of `GI-ICB-source.zip`.
